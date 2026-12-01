@@ -9,6 +9,8 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
+import { existsSync, unlinkSync } from 'fs';
+import { join } from 'path';
 import { User } from './entities';
 import { CreateAgentDto, UpdateProfileDto } from './dto';
 import { Role } from '../../common/enums';
@@ -29,9 +31,6 @@ export class UsersService implements OnModuleInit {
     private readonly auditService: AuditService,
   ) {}
 
-  /**
-   * Crea automáticamente el Administrador inicial si aún no existe en PostgreSQL.
-   */
   async onModuleInit(): Promise<void> {
     const adminEmail = 'admin@corredora.cl';
     const existingAdmin = await this.usersRepository.findOne({
@@ -76,9 +75,6 @@ export class UsersService implements OnModuleInit {
     return user;
   }
 
-  /**
-   * Registro público: fuerza el rol CLIENT siempre.
-   */
   async createClient(data: {
     firstName: string;
     lastName: string;
@@ -118,7 +114,7 @@ export class UsersService implements OnModuleInit {
       email: cleanEmail,
       password: hashedPassword,
       phone: normalizedPhone,
-      role: Role.CLIENT, // Forzado estrictamente en backend
+      role: Role.CLIENT,
       isActive: true,
     });
 
@@ -127,9 +123,6 @@ export class UsersService implements OnModuleInit {
     return result;
   }
 
-  /**
-   * Creación de trabajadores/corredores (AGENT): exclusivo del ADMIN.
-   */
   async createAgent(
     dto: CreateAgentDto,
     adminId: string,
@@ -184,9 +177,6 @@ export class UsersService implements OnModuleInit {
     return result;
   }
 
-   /**
-   * Listado público de corredores activos (para /corredores).
-   */
   async findPublicAgents(): Promise<Partial<User>[]> {
     return this.usersRepository.find({
       where: { role: Role.AGENT, isActive: true },
@@ -202,10 +192,6 @@ export class UsersService implements OnModuleInit {
     });
   }
 
-
-  /**
-   * Listado completo de corredores para el ADMIN (incluye desactivados / Soft Delete).
-   */
   async findAllAgentsForAdmin(): Promise<User[]> {
     return this.usersRepository.find({
       where: { role: Role.AGENT },
@@ -214,9 +200,6 @@ export class UsersService implements OnModuleInit {
     });
   }
 
-  /**
-   * Listado de clientes registrados para el ADMIN.
-   */
   async findAllClientsForAdmin(): Promise<User[]> {
     return this.usersRepository.find({
       where: { role: Role.CLIENT },
@@ -225,9 +208,6 @@ export class UsersService implements OnModuleInit {
     });
   }
 
-  /**
-   * Actualización del perfil propio (CLIENT, AGENT o ADMIN).
-   */
   async updateOwnProfile(userId: string, dto: UpdateProfileDto): Promise<User> {
     const user = await this.findById(userId);
 
@@ -260,9 +240,6 @@ export class UsersService implements OnModuleInit {
     return this.usersRepository.save(user);
   }
 
-  /**
-   * Soft Delete de un corredor: pierde acceso al instante, pero su historial permanece.
-   */
   async deactivateAgent(agentId: string, adminId: string): Promise<void> {
     const agent = await this.findById(agentId);
     if (agent.role !== Role.AGENT) {
@@ -282,9 +259,6 @@ export class UsersService implements OnModuleInit {
     });
   }
 
-  /**
-   * Reactivar un corredor previamente desactivado.
-   */
   async reactivateAgent(agentId: string, adminId: string): Promise<void> {
     const agent = await this.findById(agentId);
     if (agent.role !== Role.AGENT) {
@@ -303,5 +277,37 @@ export class UsersService implements OnModuleInit {
       entityId: agent.id,
       details: { email: agent.email, fullName: `${agent.firstName} ${agent.lastName}` },
     });
+  }
+
+  async updateAvatar(userId: string, filename: string): Promise<User> {
+    const user = await this.findById(userId);
+
+    if (user.avatarUrl && user.avatarUrl.startsWith('/uploads/avatars/')) {
+      const oldFilePath = join(process.cwd(), user.avatarUrl);
+      if (existsSync(oldFilePath)) {
+        try {
+          unlinkSync(oldFilePath);
+        } catch (error) {
+          this.logger.warn(
+            `No se pudo eliminar el avatar anterior (${oldFilePath}): ${error}`,
+          );
+        }
+      }
+    }
+
+    user.avatarUrl = `/uploads/avatars/${filename}`;
+    const updated = await this.usersRepository.save(user);
+
+    if (user.role === Role.ADMIN || user.role === Role.AGENT) {
+      await this.auditService.log({
+        userId: user.id,
+        action: 'UPDATE_AVATAR',
+        entityType: 'USER',
+        entityId: user.id,
+        details: { avatarUrl: updated.avatarUrl },
+      });
+    }
+
+    return updated;
   }
 }

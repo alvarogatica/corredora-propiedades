@@ -8,39 +8,35 @@ import {
   Param,
   UseGuards,
   ParseUUIDPipe,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { UsersService } from './users.service';
 import { CreateAgentDto, UpdateProfileDto } from './dto';
 import { Role } from '../../common/enums';
 import { Roles, CurrentUser } from '../../common/decorators';
 import type { AuthenticatedUser } from '../../common/decorators';
 import { RolesGuard } from '../../common/guards';
+import { createMulterImageOptions } from '../../common/utils';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  /**
-   * Ruta pública para listar corredores activos en /corredores.
-   */
   @Get('agents/public')
   getPublicAgents() {
     return this.usersService.findPublicAgents();
   }
 
-  /**
-   * Obtener el perfil del usuario autenticado (CLIENT, AGENT o ADMIN).
-   */
   @UseGuards(AuthGuard('jwt'))
   @Get('me')
   getMyProfile(@CurrentUser() user: AuthenticatedUser) {
     return this.usersService.findById(user.id);
   }
 
-  /**
-   * Actualizar el perfil propio (CLIENT, AGENT o ADMIN).
-   */
   @UseGuards(AuthGuard('jwt'))
   @Patch('me')
   updateMyProfile(
@@ -50,9 +46,23 @@ export class UsersController {
     return this.usersService.updateOwnProfile(user.id, dto);
   }
 
-  /**
-   * Crear un nuevo trabajador/corredor (Exclusivo ADMIN).
-   */
+  @UseGuards(AuthGuard('jwt'))
+  @Patch('me/avatar')
+  @UseInterceptors(
+    FileInterceptor('avatar', createMulterImageOptions('avatars', 5)),
+  )
+  updateMyAvatar(
+    @CurrentUser() user: AuthenticatedUser,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    if (!file) {
+      throw new BadRequestException(
+        'Debes adjuntar una imagen válida en el campo "avatar" (JPG, PNG o WEBP, máx. 5 MB).',
+      );
+    }
+    return this.usersService.updateAvatar(user.id, file.filename);
+  }
+
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(Role.ADMIN)
   @Post('agents')
@@ -63,9 +73,6 @@ export class UsersController {
     return this.usersService.createAgent(dto, admin.id);
   }
 
-  /**
-   * Listar todos los corredores incluyendo desactivados (Exclusivo ADMIN).
-   */
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(Role.ADMIN)
   @Get('agents')
@@ -73,9 +80,6 @@ export class UsersController {
     return this.usersService.findAllAgentsForAdmin();
   }
 
-  /**
-   * Listar todos los clientes registrados (Exclusivo ADMIN).
-   */
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(Role.ADMIN)
   @Get('clients')
@@ -83,9 +87,6 @@ export class UsersController {
     return this.usersService.findAllClientsForAdmin();
   }
 
-  /**
-   * Desactivar corredor mediante Soft Delete (Exclusivo ADMIN).
-   */
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(Role.ADMIN)
   @Delete('agents/:id')
@@ -96,9 +97,6 @@ export class UsersController {
     return this.usersService.deactivateAgent(id, admin.id);
   }
 
-  /**
-   * Reactivar corredor previamente desactivado (Exclusivo ADMIN).
-   */
   @UseGuards(AuthGuard('jwt'), RolesGuard)
   @Roles(Role.ADMIN)
   @Patch('agents/:id/reactivate')

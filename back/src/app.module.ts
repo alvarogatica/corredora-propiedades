@@ -5,6 +5,7 @@ import { getDatabaseConfig } from './config';
 import { AuditModule } from './modules/audit';
 import { UsersModule } from './modules/users';
 import { AuthModule } from './modules/auth';
+import { PropertiesModule } from './modules/properties';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { AuthModule } from './modules/auth';
     AuditModule,
     UsersModule,
     AuthModule,
+    PropertiesModule,
   ],
 })
 export class AppModule {}
