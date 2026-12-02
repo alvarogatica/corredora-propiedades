@@ -23,8 +23,9 @@ export class AuditService {
     await this.auditRepository.save(entry);
   }
 
-  async findAll(limit = 100): Promise<AuditLog[]> {
+  async findAll(limit = 100, userId?: string): Promise<AuditLog[]> {
     return this.auditRepository.find({
+      where: userId ? { userId } : {},
       relations: { user: true },
       order: { createdAt: 'DESC' },
       take: limit,
