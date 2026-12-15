@@ -1,0 +1,86 @@
+<article class="group bg-white rounded-2xl border border-slate-200 shadow-xs hover:shadow-md hover:border-slate-300 transition-all overflow-hidden flex flex-col h-full">
+  <!-- Imagen y Badges -->
+  <a [routerLink]="['/propiedad', property().slug]" class="relative block aspect-16/10 bg-slate-100 overflow-hidden">
+    @if (coverUrl()) {
+      <img
+        [src]="coverUrl()"
+        [alt]="property().title"
+        loading="lazy"
+        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+      />
+    } @else {
+      <div class="w-full h-full flex flex-col items-center justify-center text-slate-400 gap-2">
+        <svg lucideBuilding2 class="w-10 h-10"></svg>
+        <span class="text-xs font-medium">Sin fotografía</span>
+      </div>
+    }
+
+    <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
+      <span class="px-2.5 py-1 rounded-lg bg-slate-900/90 text-white text-xs font-semibold">
+        {{ operationLabel() }}
+      </span>
+      <span class="px-2.5 py-1 rounded-lg bg-white/95 text-slate-800 text-xs font-medium shadow-xs">
+        {{ typeLabel() }}
+      </span>
+    </div>
+
+    <span
+      class="absolute top-3 right-3 px-2.5 py-1 rounded-lg border text-xs font-semibold shadow-xs"
+      [class]="statusBadgeClass()"
+    >
+      {{ statusLabel() }}
+    </span>
+  </a>
+
+  <!-- Contenido -->
+  <div class="p-5 flex-1 flex flex-col">
+    <div class="flex items-center justify-between gap-2 text-xs text-slate-500">
+      <span class="font-mono font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md">
+        {{ property().code }}
+      </span>
+      <span class="inline-flex items-center gap-1 truncate">
+        <svg lucideMapPin class="w-3.5 h-3.5 text-slate-400 shrink-0"></svg>
+        {{ property().commune }}, {{ property().region }}
+      </span>
+    </div>
+
+    <a
+      [routerLink]="['/propiedad', property().slug]"
+      class="mt-2.5 text-base font-bold text-slate-900 group-hover:text-sky-700 transition-colors line-clamp-2"
+    >
+      {{ property().title }}
+    </a>
+
+    <p class="mt-2 text-xl font-extrabold text-emerald-700">
+      {{ property().price | currencyClp: property().currency }}
+    </p>
+
+    <!-- Características -->
+    <div class="mt-4 pt-3.5 border-t border-slate-100 grid grid-cols-4 gap-2 text-xs text-slate-600">
+      <div class="flex items-center gap-1.5" title="Dormitorios">
+        <svg lucideBedDouble class="w-4 h-4 text-slate-400 shrink-0"></svg>
+        <span>{{ property().bedrooms }}</span>
+      </div>
+      <div class="flex items-center gap-1.5" title="Baños">
+        <svg lucideBath class="w-4 h-4 text-slate-400 shrink-0"></svg>
+        <span>{{ property().bathrooms }}</span>
+      </div>
+      <div class="flex items-center gap-1.5" title="Estacionamientos">
+        <svg lucideCar class="w-4 h-4 text-slate-400 shrink-0"></svg>
+        <span>{{ property().parkingSpaces }}</span>
+      </div>
+      <div class="flex items-center gap-1.5" title="Superficie">
+        <svg lucideMaximize2 class="w-4 h-4 text-slate-400 shrink-0"></svg>
+        <span>{{ property().builtArea ?? property().totalArea ?? 0 }} m²</span>
+      </div>
+    </div>
+
+    <a
+      [routerLink]="['/propiedad', property().slug]"
+      class="mt-5 w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-sky-700 text-white text-xs font-semibold transition-colors"
+    >
+      <span>Ver ficha completa</span>
+      <svg lucideArrowUpRight class="w-4 h-4"></svg>
+    </a>
+  </div>
+</article>

@@ -1,0 +1,26 @@
+<div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs">
+  <div #mapContainer class="w-full z-10" [class]="heightClass()"></div>
+
+  <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="flex items-center gap-1.5 text-slate-600">
+      <svg lucideMapPin class="w-4 h-4 text-sky-700 shrink-0"></svg>
+      @if (interactive()) {
+        <span>Haz clic en el mapa o arrastra el punto azul para fijar la ubicación exacta.</span>
+      } @else if (address()) {
+        <span>{{ address() }}</span>
+      } @else {
+        <span>Ubicación referencial en mapa</span>
+      }
+    </div>
+
+    <a
+      [href]="googleMapsUrl()"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center gap-1.5 font-semibold text-sky-700 hover:text-sky-800"
+    >
+      <span>Abrir en Google Maps</span>
+      <svg lucideExternalLink class="w-3.5 h-3.5"></svg>
+    </a>
+  </div>
+</div>
