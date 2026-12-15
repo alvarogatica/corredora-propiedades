@@ -1,0 +1,136 @@
+<header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex h-16 items-center justify-between gap-4">
+      <a routerLink="/" class="flex items-center gap-2.5 text-slate-900 font-bold text-lg shrink-0">
+        <span class="p-2 rounded-xl bg-slate-900 text-sky-400">
+          <svg lucideBuilding2 class="w-5 h-5"></svg>
+        </span>
+        <span>Inmobiliaria <span class="text-sky-700">XXXXXX</span></span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-1 text-sm font-medium text-slate-600">
+        <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="text-slate-900 bg-slate-100" class="px-3 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-50 transition-colors">Inicio</a>
+        <a routerLink="/propiedades" routerLinkActive="text-slate-900 bg-slate-100" class="px-3 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-50 transition-colors">Propiedades</a>
+        <a routerLink="/corredores" routerLinkActive="text-slate-900 bg-slate-100" class="px-3 py-2 rounded-lg hover:text-slate-900 hover:bg-slate-50 transition-colors">Corredores</a>
+
+        @if (auth.isClient()) {
+          <a routerLink="/mi-cuenta/mis-visitas" routerLinkActive="text-sky-800 bg-sky-50" class="px-3 py-2 rounded-lg text-sky-700 hover:bg-sky-50 transition-colors">Mis Visitas</a>
+        }
+        @if (auth.isAgent() || auth.isAdmin()) {
+          <a routerLink="/corredor/agenda" routerLinkActive="text-sky-800 bg-sky-50" class="px-3 py-2 rounded-lg text-sky-700 hover:bg-sky-50 transition-colors">Agenda Corredor</a>
+          <a routerLink="/corredor/propiedades" routerLinkActive="text-sky-800 bg-sky-50" class="px-3 py-2 rounded-lg text-sky-700 hover:bg-sky-50 transition-colors">Vista Operativa</a>
+        }
+        @if (auth.isAdmin()) {
+          <a routerLink="/admin/dashboard" routerLinkActive="text-emerald-800 bg-emerald-50" class="px-3 py-2 rounded-lg text-emerald-700 font-semibold hover:bg-emerald-50 transition-colors">Panel Admin</a>
+        }
+      </nav>
+
+      <div class="hidden md:flex items-center gap-3">
+        @if (!auth.isAuthenticated()) {
+          <a routerLink="/login" class="px-4 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors">Ingresar</a>
+          <a routerLink="/registro" class="px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-xs transition-colors">Registrarse</a>
+        } @else {
+          @if (auth.isClient() || auth.isAdmin()) {
+            <div class="relative">
+              <button type="button" (click)="toggleNotifications()" aria-label="Notificaciones" class="relative p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">
+                <svg lucideBell class="w-5 h-5"></svg>
+                @if (notificationsService.unreadCount() > 0) {
+                  <span class="absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 rounded-full bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center">{{ notificationsService.unreadCount() }}</span>
+                }
+              </button>
+
+              @if (notifOpen()) {
+                <div class="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden z-50">
+                  <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <span class="text-sm font-semibold text-slate-900">Notificaciones</span>
+                    @if (notificationsService.unreadCount() > 0) {
+                      <button type="button" (click)="markAllRead()" class="inline-flex items-center gap-1 text-xs font-medium text-sky-700 hover:text-sky-800">
+                        <svg lucideCheckCheck class="w-3.5 h-3.5"></svg>
+                        Marcar todas leídas
+                      </button>
+                    }
+                  </div>
+                  <div class="max-h-80 overflow-y-auto divide-y divide-slate-100">
+                    @for (item of notificationsService.notifications(); track item.id) {
+                      <button type="button" (click)="markOneRead(item.id, item.isRead)" class="w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors flex flex-col gap-1" [class.bg-sky-50/50]="!item.isRead">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-xs font-semibold text-slate-900">{{ item.title }}</span>
+                          @if (!item.isRead) {
+                            <span class="w-2 h-2 rounded-full bg-sky-600 shrink-0"></span>
+                          }
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">{{ item.message }}</p>
+                        <span class="text-[11px] text-slate-400">{{ item.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+                      </button>
+                    } @empty {
+                      <div class="px-4 py-8 text-center text-xs text-slate-500">No tienes notificaciones por el momento.</div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <a [routerLink]="profileRoute()" class="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors">
+            @if (avatarUrl()) {
+              <img [src]="avatarUrl()" alt="Avatar" class="w-7 h-7 rounded-full object-cover border border-slate-200" />
+            } @else {
+              <span class="w-7 h-7 rounded-full bg-slate-900 text-white text-xs font-semibold flex items-center justify-center">{{ userInitials() }}</span>
+            }
+            <div class="text-left leading-tight">
+              <p class="text-xs font-semibold text-slate-900">{{ auth.currentUser()?.firstName }}</p>
+              <p class="text-[11px] text-slate-500">{{ roleLabel() }}</p>
+            </div>
+          </a>
+
+          <button type="button" (click)="logout()" title="Cerrar sesión" class="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+            <svg lucideLogOut class="w-5 h-5"></svg>
+          </button>
+        }
+      </div>
+
+      <button type="button" (click)="mobileMenuOpen.set(!mobileMenuOpen())" aria-label="Abrir menú" class="md:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100">
+        @if (mobileMenuOpen()) {
+          <svg lucideX class="w-6 h-6"></svg>
+        } @else {
+          <svg lucideMenu class="w-6 h-6"></svg>
+        }
+      </button>
+    </div>
+  </div>
+
+  @if (mobileMenuOpen()) {
+    <div class="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-2">
+      <a routerLink="/" (click)="mobileMenuOpen.set(false)" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100">Inicio</a>
+      <a routerLink="/propiedades" (click)="mobileMenuOpen.set(false)" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100">Propiedades</a>
+      <a routerLink="/corredores" (click)="mobileMenuOpen.set(false)" class="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100">Corredores</a>
+
+      @if (auth.isClient()) {
+        <a routerLink="/mi-cuenta/mis-visitas" (click)="mobileMenuOpen.set(false)" class="block px-3 py-2 rounded-lg text-sm font-medium text-sky-700 bg-sky-50">Mis Visitas</a>
+      }
+      @if (auth.isAgent() || auth.isAdmin()) {
+        <a routerLink="/corredor/agenda" (click)="mobileMenuOpen.set(false)" class="block px-3 py-2 rounded-lg text-sm font-medium text-sky-700 bg-sky-50">Agenda Corredor</a>
+        <a routerLink="/corredor/propiedades" (click)="mobileMenuOpen.set(false)" class="block px-3 py-2 rounded-lg text-sm font-medium text-sky-700 hover:bg-sky-50">Vista Operativa</a>
+      }
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin/dashboard" (click)="mobileMenuOpen.set(false)" class="block px-3 py-2 rounded-lg text-sm font-semibold text-emerald-700 bg-emerald-50">Panel Administrador</a>
+      }
+
+      <div class="pt-3 border-t border-slate-200 flex flex-col gap-2">
+        @if (!auth.isAuthenticated()) {
+          <a routerLink="/login" (click)="mobileMenuOpen.set(false)" class="w-full text-center px-4 py-2 text-sm font-medium text-slate-700 border border-slate-300 rounded-lg">Ingresar</a>
+          <a routerLink="/registro" (click)="mobileMenuOpen.set(false)" class="w-full text-center px-4 py-2 text-sm font-semibold text-white bg-slate-900 rounded-lg">Registrarse</a>
+        } @else {
+          <a [routerLink]="profileRoute()" (click)="mobileMenuOpen.set(false)" class="flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-700 rounded-lg hover:bg-slate-100">
+            <svg lucideUser class="w-4 h-4"></svg>
+            Mi Perfil ({{ roleLabel() }})
+          </a>
+          <button type="button" (click)="logout()" class="flex items-center gap-2 px-3 py-2 text-sm font-medium text-rose-600 rounded-lg hover:bg-rose-50">
+            <svg lucideLogOut class="w-4 h-4"></svg>
+            Cerrar sesión
+          </button>
+        }
+      </div>
+    </div>
+  }
+</header>
