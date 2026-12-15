@@ -79,18 +79,11 @@ export class AuthService {
   }
 
   redirectByRole(): void {
-    const role = this.userRole();
-    if (role === Role.ADMIN) {
-      this.router.navigate(['/admin/dashboard']);
-    } else if (role === Role.AGENT) {
-      this.router.navigate(['/corredor/agenda']);
-    } else {
-      this.router.navigate(['/propiedades']);
-    }
+    this.router.navigate(['/']);
   }
 
   private saveSession(res: AuthResponse): void {
-    localStorage.setItem(this.tokenKey, res.access_token);
+    localStorage.setItem(this.tokenKey, res.accessToken);
     localStorage.setItem(this.userKey, JSON.stringify(res.user));
     this.userSignal.set(res.user);
   }
